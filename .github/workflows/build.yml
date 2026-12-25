@@ -12,9 +12,10 @@ jobs:
         with:
           channel: 'stable'
       - run: flutter create --project-name videogramuz .
-      - run: flutter build apk --release
+      - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
           name: videogramuz-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+
 
