@@ -11,9 +11,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - run: flutter create .
+      - run: flutter create --project-name videogramuz .
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: videogramuz-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
