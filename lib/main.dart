@@ -50,10 +50,9 @@ class _MainScreenState extends State<MainScreen> {
 
   bool _isUzbek = true;
   bool _isAdmin = false;
-  int _totalUsers = 142; // Админ режимида кўринадиган фойдаланувчилар сони
-  final String _adminPin = '1978'; // Сизнинг махфий паролингиз
+  final int _totalUsers = 142;
+  final String _adminPin = '1978';
 
-  // Бошланғич намунавий видеолар (илова бўш турмаслиги учун)
   final List<FeedItem> _rawVideos = [
     FeedItem(
       networkUrl: 'https://github.io',
@@ -65,7 +64,6 @@ class _MainScreenState extends State<MainScreen> {
     ),
   ];
 
-  // Ҳар 2 та видеодан кейин 1 та реклама қўшиб лента тузиш
   List<FeedItem> get _feedItems {
     List<FeedItem> list = [];
     for (int i = 0; i < _rawVideos.length; i++) {
@@ -79,7 +77,6 @@ class _MainScreenState extends State<MainScreen> {
 
   String _t(String uz, String en) => _isUzbek ? uz : en;
 
-  // Номсиз ва тезкор кичкина видео юклаш
   Future<void> _pickAndUploadVideo() async {
     try {
       final XFile? picked = await _picker.pickVideo(
@@ -93,7 +90,6 @@ class _MainScreenState extends State<MainScreen> {
       final int bytes = await file.length();
       final double sizeInMb = bytes / (1024 * 1024);
 
-      // Фақат кичкина видеоларга рухсат (25 МБ гача)
       if (sizeInMb > 25.0) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -101,8 +97,8 @@ class _MainScreenState extends State<MainScreen> {
             backgroundColor: Colors.redAccent,
             content: Text(
               _t(
-                'Видео ҳажми жуда катта (${sizeInMb.toStringAsFixed(1)} МБ). Фақат 25 МБ гача кичкина видео юкланг!',
-                'Video is too large (${sizeInMb.toStringAsFixed(1)} MB). Please upload small videos under 25 MB!',
+                'Видео ҳажми жуда катта (${sizeInMb.toStringAsFixed(1)} МБ). Фақат 25 МБ гача юкланг!',
+                'Video too large (${sizeInMb.toStringAsFixed(1)} MB). Max 25 MB!',
               ),
             ),
           ),
@@ -110,7 +106,6 @@ class _MainScreenState extends State<MainScreen> {
         return;
       }
 
-      // Ном сўрамасдан тўғридан-тўғри лента бошига қўшиш
       setState(() {
         _rawVideos.insert(
           0,
@@ -131,7 +126,7 @@ class _MainScreenState extends State<MainScreen> {
         SnackBar(
           backgroundColor: Colors.green,
           content: Text(
-            _t('Видео муваффақиятли юкланди!', 'Video uploaded successfully!'),
+            _t('Видео юкланди!', 'Video uploaded!'),
           ),
         ),
       );
@@ -141,14 +136,13 @@ class _MainScreenState extends State<MainScreen> {
         SnackBar(
           backgroundColor: Colors.redAccent,
           content: Text(
-            _t('Хатолик: Галереяга рухсат берилмаган', 'Error: Gallery permission denied'),
+            _t('Галереяга рухсат берилмаган', 'Gallery permission denied'),
           ),
         ),
       );
     }
   }
 
-  // Фақат сиз учун яширин Админ ойнаси
   void _showAdminLoginDialog() {
     if (_isAdmin) {
       setState(() => _isAdmin = false);
@@ -213,7 +207,7 @@ class _MainScreenState extends State<MainScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.85),
+                    color: Colors.green,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -232,7 +226,6 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ),
         actions: [
-          // Тилни алмаштириш тугмаси (UZ / EN)
           TextButton(
             onPressed: () => setState(() => _isUzbek = !_isUzbek),
             child: Container(
@@ -271,7 +264,6 @@ class _MainScreenState extends State<MainScreen> {
           );
         },
       ),
-      // Пастки Инстаграм услубидаги юклаш панели
       bottomNavigationBar: Container(
         height: 60,
         color: Colors.black,
@@ -290,7 +282,6 @@ class _MainScreenState extends State<MainScreen> {
                 }
               },
             ),
-            // Номсиз тезкор видео юклаш тугмаси (+)
             GestureDetector(
               onTap: _pickAndUploadVideo,
               child: Container(
@@ -334,6 +325,33 @@ class ReelsVideoPlayer extends StatefulWidget {
   @override
   State<ReelsVideoPlayer> createState() => _ReelsVideoPlayerState();
 }
+
+class _ReelsVideoPlayerState extends State<ReelsVideoPlayer> {
+  late VideoPlayerController _controller;
+  bool _initialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.item.videoFile != null) {
+      _controller = VideoPlayerController.file(widget.item.videoFile!);
+    } else {
+      _controller = VideoPlayerController.networkUrl(Uri.parse(widget.item.networkUrl!));
+    }
+
+    _controller.initialize().then((_) {
+      if (!mounted) return;
+      setState(() => _initialized = true);
+      _controller.setLooping(true);
+      _controller.play();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
 
 
