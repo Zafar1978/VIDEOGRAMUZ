@@ -21,8 +21,7 @@ class VideogramuzApp extends StatelessWidget {
 class VideoPost {
   final String author;
   final String desc;
-  final String source;
-  final bool isLocal;
+  final String path;
   int likes;
   bool isLiked;
   final List<String> comments;
@@ -30,8 +29,7 @@ class VideoPost {
   VideoPost({
     required this.author,
     required this.desc,
-    required this.source,
-    this.isLocal = false,
+    required this.path,
     this.likes = 0,
     this.isLiked = false,
     List<String>? comments,
@@ -55,22 +53,7 @@ class _MainScreenState extends State<MainScreen> {
   final _commentCtrl = TextEditingController();
   final ImagePicker _picker = ImagePicker();
 
-  final List<VideoPost> videos = [
-    VideoPost(
-      author: '@ali_uz',
-      desc: 'Tabiat manzarasi #uzbekistan',
-      source: 'https://github.io',
-      likes: 124,
-      comments: ['Ajoyib video!', 'Juda chiroyli'],
-    ),
-    VideoPost(
-      author: '@madina_vlog',
-      desc: 'Qiziqarli lavha #videogramuz',
-      source: 'https://github.io',
-      likes: 89,
-      comments: ['Gap yoq!'],
-    ),
-  ];
+  final List<VideoPost> videos = [];
 
   List<dynamic> get feedItems {
     final List<dynamic> list = [];
@@ -118,8 +101,7 @@ class _MainScreenState extends State<MainScreen> {
                   VideoPost(
                     author: userEmail ?? '@mehmon_uz',
                     desc: _titleCtrl.text.trim().isEmpty ? 'Yangi video' : _titleCtrl.text.trim(),
-                    source: picked.path,
-                    isLocal: true,
+                    path: picked.path,
                     likes: 1,
                   ),
                 );
@@ -143,7 +125,7 @@ class _MainScreenState extends State<MainScreen> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 16, right: 16, top: 16),
         child: SizedBox(
-          height: 320,
+          height: 300,
           child: Column(
             children: [
               Text(isUzbek ? 'Izohlar (${post.comments.length})' : 'Comments (${post.comments.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -186,7 +168,7 @@ class _MainScreenState extends State<MainScreen> {
         backgroundColor: Colors.black,
         title: const Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
-          IconButton(icon: const Icon(Icons.video_call, color: Colors.redAccent, size: 28), onPressed: _pickAndUploadVideo),
+          IconButton(icon: const Icon(Icons.video_call, color: Colors.redAccent, size: 30), onPressed: _pickAndUploadVideo),
           TextButton(
             onPressed: () => setState(() => isUzbek = !isUzbek),
             child: Text(isUzbek ? 'UZ' : 'EN', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -194,83 +176,90 @@ class _MainScreenState extends State<MainScreen> {
         ],
       ),
       body: currentIndex == 0
-          ? PageView.builder(
-              scrollDirection: Axis.vertical,
-              itemCount: items.length,
-              itemBuilder: (context, i) {
-                final item = items[i];
-                if (item == 'AD') {
-                  return Container(
-                    color: Colors.grey.shade900,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.monetization_on, size: 60, color: Colors.amber),
-                          const SizedBox(height: 12),
-                          Text(isUzbek ? 'REKLAMA (2 ta videodan keyin)' : 'ADVERTISEMENT', style: const TextStyle(color: Colors.amber, fontSize: 18, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-                final VideoPost post = item;
-                return Stack(
-                  children: [
-                    VideoPlayerItem(source: post.source, isLocal: post.isLocal),
-                    const Positioned(
-                      right: 16,
-                      top: 16,
-                      child: Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white70, backgroundColor: Colors.black45)),
-                    ),
-                    Positioned(
-                      right: 16,
-                      bottom: 40,
-                      child: Column(
-                        children: [
-                          IconButton(
-                            icon: Icon(Icons.favorite, color: post.isLiked ? Colors.redAccent : Colors.white, size: 34),
-                            onPressed: () => setState(() {
-                              post.isLiked = !post.isLiked;
-                              post.likes += post.isLiked ? 1 : -1;
-                            }),
+          ? (items.isEmpty
+              ? Center(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+                    onPressed: _pickAndUploadVideo,
+                    icon: const Icon(Icons.video_call, color: Colors.white),
+                    label: Text(isUzbek ? 'Galereyadan video yuklash' : 'Upload video from gallery', style: const TextStyle(color: Colors.white, fontSize: 16)),
+                  ),
+                )
+              : PageView.builder(
+                  scrollDirection: Axis.vertical,
+                  itemCount: items.length,
+                  itemBuilder: (context, i) {
+                    final item = items[i];
+                    if (item == 'AD') {
+                      return Container(
+                        color: Colors.grey.shade900,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.monetization_on, size: 60, color: Colors.amber),
+                              const SizedBox(height: 12),
+                              Text(isUzbek ? 'REKLAMA (2 ta videodan keyin)' : 'ADVERTISEMENT', style: const TextStyle(color: Colors.amber, fontSize: 18, fontWeight: FontWeight.bold)),
+                            ],
                           ),
-                          Text('${post.likes}'),
-                          const SizedBox(height: 16),
-                          IconButton(
-                            icon: const Icon(Icons.comment, color: Colors.white, size: 32),
-                            onPressed: () => _openComments(post),
+                        ),
+                      );
+                    }
+                    final VideoPost post = item;
+                    return Stack(
+                      children: [
+                        LocalVideoPlayer(filePath: post.path),
+                        const Positioned(
+                          right: 16,
+                          top: 16,
+                          child: Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white70, backgroundColor: Colors.black45)),
+                        ),
+                        Positioned(
+                          right: 16,
+                          bottom: 40,
+                          child: Column(
+                            children: [
+                              IconButton(
+                                icon: Icon(Icons.favorite, color: post.isLiked ? Colors.redAccent : Colors.white, size: 34),
+                                onPressed: () => setState(() {
+                                  post.isLiked = !post.isLiked;
+                                  post.likes += post.isLiked ? 1 : -1;
+                                }),
+                              ),
+                              Text('${post.likes}'),
+                              const SizedBox(height: 16),
+                              IconButton(
+                                icon: const Icon(Icons.comment, color: Colors.white, size: 32),
+                                onPressed: () => _openComments(post),
+                              ),
+                              Text('${post.comments.length}'),
+                            ],
                           ),
-                          Text('${post.comments.length}'),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      left: 16,
-                      bottom: 24,
-                      right: 80,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(post.author, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-                          const SizedBox(height: 4),
-                          Text(post.desc, style: const TextStyle(fontSize: 14)),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            )
+                        ),
+                        Positioned(
+                          left: 16,
+                          bottom: 24,
+                          right: 80,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(post.author, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                              const SizedBox(height: 4),
+                              Text(post.desc, style: const TextStyle(fontSize: 14)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ))
           : Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${isUzbek ? 'Jami azolar' : 'Total Members'}: ${members.length}', style: const TextStyle(fontSize: 20, color: Colors.greenAccent)),
-                  const SizedBox(height: 16),
-                  if (userEmail == null) ...[
-                    TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
+
 
 
 
