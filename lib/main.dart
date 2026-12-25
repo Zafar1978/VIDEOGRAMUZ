@@ -13,9 +13,7 @@ class VideogramuzApp extends StatelessWidget {
     return MaterialApp(
       title: 'VIDEOGRAMUZ',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: Colors.black,
-      ),
+      theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: Colors.black),
       home: const MainScreen(),
     );
   }
@@ -65,7 +63,7 @@ class _MainScreenState extends State<MainScreen> {
   ];
 
   List<FeedItem> get _feedItems {
-    List<FeedItem> list = [];
+    final List<FeedItem> list = [];
     for (int i = 0; i < _rawVideos.length; i++) {
       list.add(_rawVideos[i]);
       if ((i + 1) % 2 == 0) {
@@ -83,7 +81,6 @@ class _MainScreenState extends State<MainScreen> {
         source: ImageSource.gallery,
         maxDuration: const Duration(seconds: 60),
       );
-
       if (picked == null) return;
 
       final File file = File(picked.path);
@@ -95,26 +92,17 @@ class _MainScreenState extends State<MainScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.redAccent,
-            content: Text(
-              _t(
-                'Видео ҳажми жуда катта (${sizeInMb.toStringAsFixed(1)} МБ). Фақат 25 МБ гача юкланг!',
-                'Video too large (${sizeInMb.toStringAsFixed(1)} MB). Max 25 MB!',
-              ),
-            ),
+            content: Text(_t(
+              'Фақат 25 МБ гача кичкина видео юкланг!',
+              'Only small videos under 25 MB allowed!',
+            )),
           ),
         );
         return;
       }
 
       setState(() {
-        _rawVideos.insert(
-          0,
-          FeedItem(
-            videoFile: file,
-            likes: 1,
-            isLiked: true,
-          ),
-        );
+        _rawVideos.insert(0, FeedItem(videoFile: file, likes: 1, isLiked: true));
       });
 
       if (_pageController.hasClients) {
@@ -125,19 +113,15 @@ class _MainScreenState extends State<MainScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: Colors.green,
-          content: Text(
-            _t('Видео юкланди!', 'Video uploaded!'),
-          ),
+          content: Text(_t('Видео юкланди!', 'Video uploaded!')),
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: Colors.redAccent,
-          content: Text(
-            _t('Галереяга рухсат берилмаган', 'Gallery permission denied'),
-          ),
+          content: Text(_t('Галереяга рухсат берилмаган', 'Gallery permission denied')),
         ),
       );
     }
@@ -158,9 +142,7 @@ class _MainScreenState extends State<MainScreen> {
           controller: pinController,
           keyboardType: TextInputType.number,
           obscureText: true,
-          decoration: InputDecoration(
-            hintText: _t('Паролни киритинг', 'Enter PIN'),
-          ),
+          decoration: InputDecoration(hintText: _t('Парол: 1978', 'PIN: 1978')),
         ),
         actions: [
           TextButton(
@@ -184,7 +166,6 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final items = _feedItems;
-
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -194,30 +175,17 @@ class _MainScreenState extends State<MainScreen> {
           onLongPress: _showAdminLoginDialog,
           child: Row(
             children: [
-              const Text(
-                'VIDEOGRAMUZ',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                  shadows: [Shadow(blurRadius: 8, color: Colors.black)],
-                ),
-              ),
+              const Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold)),
               if (_isAdmin) ...[
                 const SizedBox(width: 10),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Colors.green,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
                       const Icon(Icons.people, size: 14, color: Colors.white),
                       const SizedBox(width: 4),
-                      Text(
-                        '$_totalUsers',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
+                      Text('$_totalUsers', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -235,10 +203,7 @@ class _MainScreenState extends State<MainScreen> {
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: Colors.white54),
               ),
-              child: Text(
-                _isUzbek ? 'UZ' : 'EN',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
+              child: Text(_isUzbek ? 'UZ' : 'EN', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
           ),
         ],
@@ -249,9 +214,7 @@ class _MainScreenState extends State<MainScreen> {
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
-          if (item.isAd) {
-            return AdCardWidget(isUzbek: _isUzbek);
-          }
+          if (item.isAd) return AdCardWidget(isUzbek: _isUzbek);
           return ReelsVideoPlayer(
             item: item,
             isUzbek: _isUzbek,
@@ -273,13 +236,7 @@ class _MainScreenState extends State<MainScreen> {
             IconButton(
               icon: const Icon(Icons.home_filled, color: Colors.white, size: 28),
               onPressed: () {
-                if (_pageController.hasClients) {
-                  _pageController.animateToPage(
-                    0,
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOut,
-                  );
-                }
+                if (_pageController.hasClients) _pageController.jumpToPage(0);
               },
             ),
             GestureDetector(
@@ -287,9 +244,7 @@ class _MainScreenState extends State<MainScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Colors.purpleAccent, Colors.orangeAccent],
-                  ),
+                  gradient: const LinearGradient(colors: [Colors.purpleAccent, Colors.orangeAccent]),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.add, color: Colors.white, size: 28),
@@ -315,12 +270,7 @@ class ReelsVideoPlayer extends StatefulWidget {
   final bool isUzbek;
   final VoidCallback onLikeToggle;
 
-  const ReelsVideoPlayer({
-    super.key,
-    required this.item,
-    required this.isUzbek,
-    required this.onLikeToggle,
-  });
+  const ReelsVideoPlayer({super.key, required this.item, required this.isUzbek, required this.onLikeToggle});
 
   @override
   State<ReelsVideoPlayer> createState() => _ReelsVideoPlayerState();
@@ -333,11 +283,9 @@ class _ReelsVideoPlayerState extends State<ReelsVideoPlayer> {
   @override
   void initState() {
     super.initState();
-    if (widget.item.videoFile != null) {
-      _controller = VideoPlayerController.file(widget.item.videoFile!);
-    } else {
-      _controller = VideoPlayerController.networkUrl(Uri.parse(widget.item.networkUrl!));
-    }
+    _controller = widget.item.videoFile != null
+        ? VideoPlayerController.file(widget.item.videoFile!)
+        : VideoPlayerController.networkUrl(Uri.parse(widget.item.networkUrl!));
 
     _controller.initialize().then((_) {
       if (!mounted) return;
@@ -353,5 +301,27 @@ class _ReelsVideoPlayerState extends State<ReelsVideoPlayer> {
     super.dispose();
   }
 
+  void _togglePlayPause() {
+    setState(() {
+      _controller.value.isPlaying ? _controller.pause() : _controller.play();
+    });
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _togglePlayPause,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(color: Colors.black),
+          if (_initialized)
+            Center(child: AspectRatio(aspectRatio: _controller.value.aspectRatio, child: VideoPlayer(_controller)))
+          else
+            const Center(child: CircularProgressIndicator(color: Colors.white)),
+          if (_initialized && !_controller.value.isPlaying)
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
 
