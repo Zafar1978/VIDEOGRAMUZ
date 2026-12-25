@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
 
 void main() => runApp(const VideogramuzApp());
 
@@ -15,6 +18,26 @@ class VideogramuzApp extends StatelessWidget {
   }
 }
 
+class VideoPost {
+  final String author;
+  final String desc;
+  final String source;
+  final bool isLocal;
+  int likes;
+  bool isLiked;
+  final List<String> comments;
+
+  VideoPost({
+    required this.author,
+    required this.desc,
+    required this.source,
+    this.isLocal = false,
+    this.likes = 0,
+    this.isLiked = false,
+    List<String>? comments,
+  }) : comments = comments ?? [];
+}
+
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
   @override
@@ -29,19 +52,31 @@ class _MainScreenState extends State<MainScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _titleCtrl = TextEditingController();
+  final _commentCtrl = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
 
-  final List<Map<String, String>> videos = [
-    {'author': '@ali_uz', 'desc': 'Toshkent kechasi', 'likes': '1.2K'},
-    {'author': '@madina_vlog', 'desc': 'Yangi retsept', 'likes': '845'},
-    {'author': '@sardor_tech', 'desc': 'Telefon layfhak', 'likes': '3.4K'},
-    {'author': '@travel_uz', 'desc': 'Samarqand manzaralari', 'likes': '5.1K'},
+  final List<VideoPost> videos = [
+    VideoPost(
+      author: '@ali_uz',
+      desc: 'Tabiat manzarasi #uzbekistan',
+      source: 'https://github.io',
+      likes: 124,
+      comments: ['Ajoyib video!', 'Juda chiroyli'],
+    ),
+    VideoPost(
+      author: '@madina_vlog',
+      desc: 'Qiziqarli lavha #videogramuz',
+      source: 'https://github.io',
+      likes: 89,
+      comments: ['Gap yoq!'],
+    ),
   ];
 
-  List<Map<String, String>> get feedItems {
-    final List<Map<String, String>> list = [];
+  List<dynamic> get feedItems {
+    final List<dynamic> list = [];
     for (int i = 0; i < videos.length; i++) {
-      list.add({'type': 'video', ...videos[i]});
-      if ((i + 1) % 2 == 0) list.add({'type': 'ad'});
+      list.add(videos[i]);
+      if ((i + 1) % 2 == 0) list.add('AD');
     }
     return list;
   }
@@ -51,7 +86,7 @@ class _MainScreenState extends State<MainScreen> {
     final pass = _passCtrl.text.trim();
     if (!email.contains('@') || pass.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(isUzbek ? 'Togri email va 6+ belgili parol kiriting!' : 'Enter valid email & 6+ char password!')),
+        SnackBar(content: Text(isUzbek ? 'Togri email va 6+ belgili parol kiriting!' : 'Valid email & 6+ char password!')),
       );
       return;
     }
@@ -59,39 +94,86 @@ class _MainScreenState extends State<MainScreen> {
       userEmail = email;
       if (!members.contains(email)) members.add(email);
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(isUzbek ? 'Tabriklaymiz! Azo boldingiz!' : 'Welcome! Registered!')),
-    );
   }
 
-  void _addVideoDialog() {
+  Future<void> _pickAndUploadVideo() async {
+    final XFile? picked = await _picker.pickVideo(source: ImageSource.gallery);
+    if (picked == null) return;
     _titleCtrl.clear();
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isUzbek ? 'Yangi video qoshish' : 'Add new video'),
+        title: Text(isUzbek ? 'Video tavsifi' : 'Video description'),
         content: TextField(
           controller: _titleCtrl,
-          decoration: InputDecoration(hintText: isUzbek ? 'Video sarlavhasini yozing...' : 'Video title...'),
+          decoration: InputDecoration(hintText: isUzbek ? 'Video haqida yozing...' : 'Write caption...'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
           ElevatedButton(
             onPressed: () {
-              if (_titleCtrl.text.trim().isNotEmpty) {
-                setState(() {
-                  videos.insert(0, {
-                    'author': userEmail ?? '@mehmon_uz',
-                    'desc': _titleCtrl.text.trim(),
-                    'likes': '1',
-                  });
-                });
-                Navigator.pop(ctx);
-              }
+              setState(() {
+                videos.insert(
+                  0,
+                  VideoPost(
+                    author: userEmail ?? '@mehmon_uz',
+                    desc: _titleCtrl.text.trim().isEmpty ? 'Yangi video' : _titleCtrl.text.trim(),
+                    source: picked.path,
+                    isLocal: true,
+                    likes: 1,
+                  ),
+                );
+                currentIndex = 0;
+              });
+              Navigator.pop(ctx);
             },
-            child: Text(isUzbek ? 'Qoshish' : 'Post'),
+            child: Text(isUzbek ? 'Joylashtirish' : 'Post'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _openComments(VideoPost post) {
+    _commentCtrl.clear();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.grey.shade900,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 16, right: 16, top: 16),
+        child: SizedBox(
+          height: 320,
+          child: Column(
+            children: [
+              Text(isUzbek ? 'Izohlar (${post.comments.length})' : 'Comments (${post.comments.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const Divider(),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: post.comments.length,
+                  itemBuilder: (_, idx) => ListTile(
+                    leading: const Icon(Icons.person, size: 20),
+                    title: Text(post.comments[idx]),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(child: TextField(controller: _commentCtrl, decoration: InputDecoration(hintText: isUzbek ? 'Izoh yozing...' : 'Add comment...'))),
+                  IconButton(
+                    icon: const Icon(Icons.send, color: Colors.redAccent),
+                    onPressed: () {
+                      if (_commentCtrl.text.trim().isNotEmpty) {
+                        setState(() => post.comments.add(_commentCtrl.text.trim()));
+                        Navigator.pop(ctx);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -104,7 +186,7 @@ class _MainScreenState extends State<MainScreen> {
         backgroundColor: Colors.black,
         title: const Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
-          IconButton(icon: const Icon(Icons.add_box, color: Colors.redAccent), onPressed: _addVideoDialog),
+          IconButton(icon: const Icon(Icons.video_call, color: Colors.redAccent, size: 28), onPressed: _pickAndUploadVideo),
           TextButton(
             onPressed: () => setState(() => isUzbek = !isUzbek),
             child: Text(isUzbek ? 'UZ' : 'EN', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -117,34 +199,66 @@ class _MainScreenState extends State<MainScreen> {
               itemCount: items.length,
               itemBuilder: (context, i) {
                 final item = items[i];
-                if (item['type'] == 'ad') {
+                if (item == 'AD') {
                   return Container(
                     color: Colors.grey.shade900,
                     child: Center(
-                      child: Text(isUzbek ? 'REKLAMA (2 ta videodan keyin)' : 'ADVERTISEMENT', style: const TextStyle(color: Colors.amber, fontSize: 20, fontWeight: FontWeight.bold)),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.monetization_on, size: 60, color: Colors.amber),
+                          const SizedBox(height: 12),
+                          Text(isUzbek ? 'REKLAMA (2 ta videodan keyin)' : 'ADVERTISEMENT', style: const TextStyle(color: Colors.amber, fontSize: 18, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
                     ),
                   );
                 }
-                return Container(
-                  color: i.isEven ? Colors.deepPurple.shade900 : Colors.teal.shade900,
-                  padding: const EdgeInsets.all(20),
-                  child: Stack(
-                    children: [
-                      const Center(child: Icon(Icons.play_circle_fill, size: 70, color: Colors.white70)),
-                      const Positioned(right: 0, top: 10, child: Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white70))),
-                      Positioned(
-                        left: 0,
-                        bottom: 20,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item['author']!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-                            Text(item['desc']!, style: const TextStyle(fontSize: 15)),
-                          ],
-                        ),
+                final VideoPost post = item;
+                return Stack(
+                  children: [
+                    VideoPlayerItem(source: post.source, isLocal: post.isLocal),
+                    const Positioned(
+                      right: 16,
+                      top: 16,
+                      child: Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white70, backgroundColor: Colors.black45)),
+                    ),
+                    Positioned(
+                      right: 16,
+                      bottom: 40,
+                      child: Column(
+                        children: [
+                          IconButton(
+                            icon: Icon(Icons.favorite, color: post.isLiked ? Colors.redAccent : Colors.white, size: 34),
+                            onPressed: () => setState(() {
+                              post.isLiked = !post.isLiked;
+                              post.likes += post.isLiked ? 1 : -1;
+                            }),
+                          ),
+                          Text('${post.likes}'),
+                          const SizedBox(height: 16),
+                          IconButton(
+                            icon: const Icon(Icons.comment, color: Colors.white, size: 32),
+                            onPressed: () => _openComments(post),
+                          ),
+                          Text('${post.comments.length}'),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      bottom: 24,
+                      right: 80,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(post.author, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                          const SizedBox(height: 4),
+                          Text(post.desc, style: const TextStyle(fontSize: 14)),
+                        ],
+                      ),
+                    ),
+                  ],
                 );
               },
             )
@@ -157,28 +271,7 @@ class _MainScreenState extends State<MainScreen> {
                   const SizedBox(height: 16),
                   if (userEmail == null) ...[
                     TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
-                    TextField(controller: _passCtrl, decoration: const InputDecoration(labelText: 'Parol (6+ belgi)')),
-                    const SizedBox(height: 16),
-                    ElevatedButton(onPressed: _signUp, child: Text(isUzbek ? 'Azo bolish' : 'Sign Up')),
-                  ] else
-                    Text('Siz azo boldingiz: $userEmail', style: const TextStyle(color: Colors.greenAccent, fontSize: 16)),
-                ],
-              ),
-            ),
-      bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: Colors.black,
-        selectedItemColor: Colors.redAccent,
-        currentIndex: currentIndex,
-        onTap: (idx) => setState(() => currentIndex = idx),
-        items: [
-          BottomNavigationBarItem(icon: const Icon(Icons.video_library), label: isUzbek ? 'Lenta' : 'Feed'),
-          BottomNavigationBarItem(icon: const Icon(Icons.person), label: isUzbek ? 'Azolik' : 'Account'),
-        ],
-      ),
-    );
-  }
-}
-/// END
+
 
 
 
