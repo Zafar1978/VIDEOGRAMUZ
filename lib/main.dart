@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
-void main() {
-  runApp(const VideogramuzApp());
-}
+void main() => runApp(const VideogramuzApp());
 
 class VideogramuzApp extends StatelessWidget {
   const VideogramuzApp({Key? key}) : super(key: key);
@@ -15,9 +13,7 @@ class VideogramuzApp extends StatelessWidget {
     return MaterialApp(
       title: 'VIDEOGRAMUZ',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: Colors.black,
-      ),
+      theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: Colors.black),
       home: const MainScreen(),
     );
   }
@@ -28,13 +24,7 @@ class FeedItem {
   final File? videoFile;
   int likes;
   bool isLiked;
-
-  FeedItem({
-    this.isAd = false,
-    this.videoFile,
-    this.likes = 0,
-    this.isLiked = false,
-  });
+  FeedItem({this.isAd = false, this.videoFile, this.likes = 0, this.isLiked = false});
 }
 
 class MainScreen extends StatefulWidget {
@@ -45,89 +35,55 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  final ImagePicker _picker = ImagePicker();
-  final PageController _pageController = PageController();
-
-  bool _isUzbek = true;
+  final _picker = ImagePicker();
+  final _pageCtrl = PageController();
+  bool _isUz = true;
   bool _isAdmin = false;
-  final int _totalUsers = 142;
-  final List<FeedItem> _rawVideos = [];
+  final List<FeedItem> _videos = [];
 
-  List<FeedItem> get _feedItems {
+  List<FeedItem> get _items {
     final List<FeedItem> list = [];
-    for (int i = 0; i < _rawVideos.length; i++) {
-      list.add(_rawVideos[i]);
-      if ((i + 1) % 2 == 0) {
-        list.add(FeedItem(isAd: true));
-      }
+    for (int i = 0; i < _videos.length; i++) {
+      list.add(_videos[i]);
+      if ((i + 1) % 2 == 0) list.add(FeedItem(isAd: true));
     }
     return list;
   }
 
-  String _t(String uz, String en) => _isUzbek ? uz : en;
+  String _t(String uz, String en) => _isUz ? uz : en;
 
-  Future<void> _pickAndUploadVideo() async {
+  Future<void> _upload() async {
     try {
       final XFile? picked = await _picker.pickVideo(
         source: ImageSource.gallery,
         maxDuration: const Duration(seconds: 60),
       );
       if (picked == null) return;
-
-      final File file = File(picked.path);
-      final int bytes = await file.length();
-
-      if (bytes > 25 * 1024 * 1024) {
+      final file = File(picked.path);
+      if (await file.length() > 25 * 1024 * 1024) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.redAccent,
-            content: Text(_t('Фақат 25 МБ гача кичкина видео юкланг!', 'Max 25 MB small videos only!')),
-          ),
+          SnackBar(content: Text(_t('Фақат 25 МБ гача!', 'Max 25 MB!'))),
         );
         return;
       }
-
-      setState(() {
-        _rawVideos.insert(0, FeedItem(videoFile: file, likes: 1, isLiked: true));
-      });
-
-      if (_pageController.hasClients) {
-        _pageController.jumpToPage(0);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.redAccent,
-          content: Text(_t('Галереяга рухсат берилмаган', 'Gallery permission denied')),
-        ),
-      );
-    }
+      setState(() => _videos.insert(0, FeedItem(videoFile: file, likes: 1, isLiked: true)));
+      if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
+    } catch (_) {}
   }
 
-  void _showAdminDialog() {
+  void _admin() {
     if (_isAdmin) {
       setState(() => _isAdmin = false);
       return;
     }
-    final TextEditingController ctrl = TextEditingController();
+    final ctrl = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.grey[900],
-        title: Text(_t('Админ кириш', 'Admin')),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          decoration: const InputDecoration(hintText: '1978'),
-        ),
+        title: Text(_t('Админ', 'Admin')),
+        content: TextField(controller: ctrl, keyboardType: TextInputType.number, obscureText: true),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(_t('Бекор', 'Cancel')),
-          ),
           ElevatedButton(
             onPressed: () {
               if (ctrl.text.trim() == '1978') {
@@ -144,14 +100,14 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _feedItems;
+    final items = _items;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: GestureDetector(
-          onLongPress: _showAdminDialog,
+          onLongPress: _admin,
           child: Row(
             children: [
               const Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -160,7 +116,7 @@ class _MainScreenState extends State<MainScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: Colors.green, borderRadius: BorderRadius.circular(10)),
-                  child: Text('$_totalUsers', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  child: const Text('142', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ],
             ],
@@ -168,65 +124,34 @@ class _MainScreenState extends State<MainScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => setState(() => _isUzbek = !_isUzbek),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white54),
-              ),
-              child: Text(_isUzbek ? 'UZ' : 'EN', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            ),
+            onPressed: () => setState(() => _isUz = !_isUz),
+            child: Text(_isUz ? 'UZ' : 'EN', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
       body: items.isEmpty
           ? Center(
               child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orangeAccent,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                ),
-                onPressed: _pickAndUploadVideo,
-                icon: const Icon(Icons.add_circle_outline),
-                label: Text(
-                  _t('Биринчи видеони юклаш', 'Upload first video'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
+                onPressed: _upload,
+                icon: const Icon(Icons.add),
+                label: Text(_t('Видео юклаш', 'Upload video')),
               ),
             )
           : PageView.builder(
-              controller: _pageController,
+              controller: _pageCtrl,
               scrollDirection: Axis.vertical,
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
                 if (item.isAd) {
-                  return Container(
-                    color: const Color(0xFF1A1A2E),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.campaign, size: 70, color: Colors.amber),
-                          const SizedBox(height: 16),
-                          Text(
-                            _t('РЕКЛАМА БЛОКИ', 'ADVERTISEMENT'),
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.amber),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _t('Кейинги видео учун тепага суринг ↑', 'Swipe up for next video ↑'),
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                        ],
-                      ),
+                  return Center(
+                    child: Text(
+                      _t('РЕКЛАМА', 'AD'),
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.amber),
                     ),
                   );
                 }
-                return VideoItemWidget(
+                return VideoCard(
                   key: ObjectKey(item),
                   item: item,
                   onLike: () => setState(() {
@@ -237,28 +162,22 @@ class _MainScreenState extends State<MainScreen> {
               },
             ),
       bottomNavigationBar: Container(
-        height: 58,
+        height: 56,
         color: Colors.black,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             IconButton(
-              icon: const Icon(Icons.home_filled, color: Colors.white, size: 28),
-              onPressed: () {
-                if (_pageController.hasClients) _pageController.jumpToPage(0);
-              },
+              icon: const Icon(Icons.home, color: Colors.white),
+              onPressed: () => _pageCtrl.hasClients ? _pageCtrl.jumpToPage(0) : null,
             ),
             IconButton(
-              icon: const Icon(Icons.add_box_rounded, color: Colors.orangeAccent, size: 34),
-              onPressed: _pickAndUploadVideo,
+              icon: const Icon(Icons.add_box, color: Colors.orangeAccent, size: 32),
+              onPressed: _upload,
             ),
             IconButton(
-              icon: Icon(
-                _isAdmin ? Icons.admin_panel_settings : Icons.person,
-                color: _isAdmin ? Colors.greenAccent : Colors.white,
-                size: 28,
-              ),
-              onPressed: _showAdminDialog,
+              icon: Icon(Icons.person, color: _isAdmin ? Colors.green : Colors.white),
+              onPressed: _admin,
             ),
           ],
         ),
@@ -267,17 +186,16 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
-class VideoItemWidget extends StatefulWidget {
+class VideoCard extends StatefulWidget {
   final FeedItem item;
   final VoidCallback onLike;
-
-  const VideoItemWidget({Key? key, required this.item, required this.onLike}) : super(key: key);
+  const VideoCard({Key? key, required this.item, required this.onLike}) : super(key: key);
 
   @override
-  State<VideoItemWidget> createState() => _VideoItemWidgetState();
+  State<VideoCard> createState() => _VideoCardState();
 }
 
-class _VideoItemWidgetState extends State<VideoItemWidget> {
+class _VideoCardState extends State<VideoCard> {
   late VideoPlayerController _ctrl;
   bool _ready = false;
 
@@ -306,14 +224,26 @@ class _VideoItemWidgetState extends State<VideoItemWidget> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Container(color: Colors.black),
           if (_ready)
-            Center(
-              child: AspectRatio(
-                aspectRatio: _ctrl.value.aspectRatio,
-                child: VideoPlayer(_ctrl),
-              ),
-            )
+            Center(child: AspectRatio(aspectRatio: _ctrl.value.aspectRatio, child: VideoPlayer(_ctrl)))
           else
-            const Center(child: CircularProgressIndicator(color: Colors.white)),
-          if (_ready && !_ctrl.value.isPlaying)
+            const Center(child: CircularProgressIndicator()),
+          Positioned(
+            right: 16,
+            bottom: 30,
+            child: Column(
+              children: [
+                IconButton(
+                  iconSize: 32,
+                  icon: Icon(widget.item.isLiked ? Icons.favorite : Icons.favorite_border, color: widget.item.isLiked ? Colors.red : Colors.white),
+                  onPressed: widget.onLike,
+                ),
+                Text('${widget.item.likes}'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
