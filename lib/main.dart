@@ -2,9 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const VideogramuzApp());
-}
+void main() => runApp(const VideogramuzApp());
 
 class VideogramuzApp extends StatelessWidget {
   const VideogramuzApp({super.key});
@@ -41,19 +39,17 @@ class _MainScreenState extends State<MainScreen> {
   final TextEditingController _passCtrl = TextEditingController();
 
   final List<Map<String, String>> videos = [
-    {'author': '@ali_uz', 'desc': 'Тошкент кечаси', 'likes': '1.2K'},
-    {'author': '@madina_vlog', 'desc': 'Янги рецепт', 'likes': '845'},
-    {'author': '@sardor_tech', 'desc': 'Телефон лайфхак', 'likes': '3.4K'},
-    {'author': '@travel_uz', 'desc': 'Самарқанд манзаралари', 'likes': '5.1K'},
+    {'author': '@ali_uz', 'desc': 'Toshkent kechasi', 'likes': '1.2K'},
+    {'author': '@madina_vlog', 'desc': 'Yangi retsept', 'likes': '845'},
+    {'author': '@sardor_tech', 'desc': 'Telefon layfhak', 'likes': '3.4K'},
+    {'author': '@travel_uz', 'desc': 'Samarqand manzaralari', 'likes': '5.1K'},
   ];
 
   List<Map<String, dynamic>> get feedItems {
     List<Map<String, dynamic>> items = [];
     for (int i = 0; i < videos.length; i++) {
       items.add({'type': 'video', 'data': videos[i]});
-      if ((i + 1) % 2 == 0) {
-        items.add({'type': 'ad'});
-      }
+      if ((i + 1) % 2 == 0) items.add({'type': 'ad'});
     }
     return items;
   }
@@ -62,32 +58,31 @@ class _MainScreenState extends State<MainScreen> {
     final email = _emailCtrl.text.trim();
     final pass = _passCtrl.text.trim();
     if (email.isEmpty || pass.length < 6) {
-      _showMsg(isUzbek ? 'Email ва камида 6 та белгили парол киритинг!' : 'Enter email and 6+ char password!');
+      _showMsg(isUzbek ? 'Email va 6+ belgili parol kiriting!' : 'Enter email & 6+ char password!');
       return;
     }
     setState(() => isLoading = true);
     try {
       final client = HttpClient();
-      final request = await client.postUrl(Uri.parse('$supabaseUrl/auth/v1/signup'));
-      request.headers.set('apikey', supabaseKey);
-      request.headers.set('Authorization', 'Bearer $supabaseKey');
-      request.headers.set('Content-Type', 'application/json');
-      request.write(jsonEncode({'email': email, 'password': pass}));
-      final response = await request.close();
-      final body = await response.transform(utf8.decoder).join();
+      final req = await client.postUrl(Uri.parse('$supabaseUrl/auth/v1/signup'));
+      req.headers.set('apikey', supabaseKey);
+      req.headers.set('Authorization', 'Bearer $supabaseKey');
+      req.headers.set('Content-Type', 'application/json');
+      req.write(jsonEncode({'email': email, 'password': pass}));
+      final res = await req.close();
+      final body = await res.transform(utf8.decoder).join();
       client.close();
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
+      if (res.statusCode == 200 || res.statusCode == 201) {
         setState(() {
           userEmail = email;
           totalMembers += 1;
         });
-        _showMsg(isUzbek ? 'Табриклаймиз! Рўйхатдан ўтдингиз!' : 'Welcome! Registered!');
+        _showMsg(isUzbek ? 'Tabriklaymiz! Royxatdan otdingiz!' : 'Welcome! Registered!');
       } else {
-        _showMsg('Хатолик: $body');
+        _showMsg('Xatolik: $body');
       }
     } catch (e) {
-      _showMsg(isUzbek ? 'Интернет хатолиги: $e' : 'Network error: $e');
+      _showMsg('Internet xatosi: $e');
     }
     setState(() => isLoading = false);
   }
@@ -118,10 +113,7 @@ class _MainScreenState extends State<MainScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'VIDEOGRAMUZ',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: Colors.white),
-                        ),
+                        const Text('VIDEOGRAMUZ', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: Colors.white)),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.white24),
                           onPressed: () => setState(() => isUzbek = !isUzbek),
@@ -133,7 +125,7 @@ class _MainScreenState extends State<MainScreen> {
                 ),
               ],
             )
-          : _buildAccountAndAdminScreen(),
+          : _buildAccountScreen(),
       bottomNavigationBar: BottomNavigationBar(
         backgroundColor: Colors.black,
         selectedItemColor: Colors.redAccent,
@@ -141,8 +133,8 @@ class _MainScreenState extends State<MainScreen> {
         currentIndex: currentIndex,
         onTap: (idx) => setState(() => currentIndex = idx),
         items: [
-          BottomNavigationBarItem(icon: const Icon(Icons.video_library), label: isUzbek ? 'Лента' : 'Feed'),
-          BottomNavigationBarItem(icon: const Icon(Icons.person), label: isUzbek ? 'Аъзолик / Админ' : 'Account / Admin'),
+          BottomNavigationBarItem(icon: const Icon(Icons.video_library), label: isUzbek ? 'Lenta' : 'Feed'),
+          BottomNavigationBarItem(icon: const Icon(Icons.person), label: isUzbek ? 'Azolik' : 'Account'),
         ],
       ),
     );
@@ -160,7 +152,7 @@ class _MainScreenState extends State<MainScreen> {
               children: [
                 const Icon(Icons.play_circle_fill, size: 70, color: Colors.white70),
                 const SizedBox(height: 12),
-                Text(isUzbek ? 'Видео экрани' : 'Video Player', style: const TextStyle(color: Colors.white70, fontSize: 16)),
+                Text(isUzbek ? 'Video ekrani' : 'Video Player', style: const TextStyle(color: Colors.white70, fontSize: 16)),
               ],
             ),
           ),
@@ -170,7 +162,7 @@ class _MainScreenState extends State<MainScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
-              child: const Text('VIDEOGRAMUZ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1.2)),
+              child: const Text('VIDEOGRAMUZ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
             ),
           ),
           Positioned(
@@ -215,45 +207,49 @@ class _MainScreenState extends State<MainScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             color: Colors.amber,
-            child: Text(isUzbek ? 'РЕКЛАМА (2 та видеодан кейин)' : 'ADVERTISEMENT', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+            child: Text(isUzbek ? 'REKLAMA (2 ta videodan keyin)' : 'ADVERTISEMENT', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(height: 24),
           const Icon(Icons.monetization_on, size: 80, color: Colors.amber),
           const SizedBox(height: 16),
-          Text(
-            isUzbek ? 'Бу ерда рекламангиз (Google AdMob) кўринади.' : 'Your monetized ad (Google AdMob) will appear here.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18),
-          ),
+          Text(isUzbek ? 'Bu yerda reklamangiz korinadi.' : 'Your ad appears here.', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18)),
         ],
       ),
     );
   }
 
-  Widget _buildAccountAndAdminScreen() {
+  Widget _buildAccountScreen() {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(isUzbek ? 'VIDEOGRAMUZ Аъзолик' : 'VIDEOGRAMUZ Membership', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            Text(isUzbek ? 'VIDEOGRAMUZ Azolik' : 'VIDEOGRAMUZ Membership', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             Card(
               color: Colors.grey.shade900,
               child: ListTile(
                 leading: const Icon(Icons.people, color: Colors.greenAccent, size: 36),
-                title: Text(isUzbek ? 'Жами аъзолар (Supabase)' : 'Total Members (Supabase)'),
-                subtitle: Text(isUzbek ? 'Тўлиқ рўйхат Supabase -> Users да кўринади' : 'Full list in Supabase -> Users'),
+                title: Text(isUzbek ? 'Jami azolar' : 'Total Members'),
                 trailing: Text('$totalMembers', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.greenAccent)),
               ),
             ),
             const SizedBox(height: 24),
             if (userEmail == null) ...[
-              Text(isUzbek ? 'Янги аъзо бўлиш (Рўйхатдан ўтиш):' : 'Sign Up as Member:', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
               const SizedBox(height: 12),
-              TextField(
-                controller: _emailCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Email',
-                  border: const OutlineInputBorder(),
+              TextField(controller: _passCtrl, decoration: const InputDecoration(labelText: 'Parol (6+ belgi)', border: OutlineInputBorder())),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                  onPressed: isLoading ? null : _signUpUser,
+                  child: isLoading ? const CircularProgressIndicator(color: Colors.white) : Text(isUzbek ? 'Azo bolish' : 'Sign Up', style: const TextStyle(color: Colors.white)),
+                ),
+              ),
+            ] else
+              Card(
+
