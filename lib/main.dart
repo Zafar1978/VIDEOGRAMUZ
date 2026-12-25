@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const VideogramuzApp());
@@ -24,61 +22,89 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  final String supabaseUrl = 'https://supabase.co';
-  final String supabaseKey = 'sb_publishable_QOkCXcBxzUelS8BP9KDlEg_deFSz5sZ';
   bool isUzbek = true;
   int currentIndex = 0;
   String? userEmail;
-  int totalMembers = 0;
-  bool isLoading = false;
+  final List<String> members = [];
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _titleCtrl = TextEditingController();
 
-  final List<Map<String, String>> items = [
-    {'type': 'video', 'author': '@ali_uz', 'desc': 'Toshkent kechasi', 'likes': '1.2K'},
-    {'type': 'video', 'author': '@madina_vlog', 'desc': 'Yangi retsept', 'likes': '845'},
-    {'type': 'ad'},
-    {'type': 'video', 'author': '@sardor_tech', 'desc': 'Telefon layfhak', 'likes': '3.4K'},
-    {'type': 'video', 'author': '@travel_uz', 'desc': 'Samarqand manzaralari', 'likes': '5.1K'},
-    {'type': 'ad'},
+  final List<Map<String, String>> videos = [
+    {'author': '@ali_uz', 'desc': 'Toshkent kechasi', 'likes': '1.2K'},
+    {'author': '@madina_vlog', 'desc': 'Yangi retsept', 'likes': '845'},
+    {'author': '@sardor_tech', 'desc': 'Telefon layfhak', 'likes': '3.4K'},
+    {'author': '@travel_uz', 'desc': 'Samarqand manzaralari', 'likes': '5.1K'},
   ];
 
-  Future<void> _signUp() async {
+  List<Map<String, String>> get feedItems {
+    final List<Map<String, String>> list = [];
+    for (int i = 0; i < videos.length; i++) {
+      list.add({'type': 'video', ...videos[i]});
+      if ((i + 1) % 2 == 0) list.add({'type': 'ad'});
+    }
+    return list;
+  }
+
+  void _signUp() {
     final email = _emailCtrl.text.trim();
     final pass = _passCtrl.text.trim();
-    if (email.isEmpty || pass.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Email va 6+ belgili parol kiriting!')));
+    if (!email.contains('@') || pass.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isUzbek ? 'Togri email va 6+ belgili parol kiriting!' : 'Enter valid email & 6+ char password!')),
+      );
       return;
     }
-    setState(() => isLoading = true);
-    try {
-      final client = HttpClient();
-      final req = await client.postUrl(Uri.parse('$supabaseUrl/auth/v1/signup'));
-      req.headers.set('apikey', supabaseKey);
-      req.headers.set('Authorization', 'Bearer $supabaseKey');
-      req.headers.set('Content-Type', 'application/json');
-      req.write(jsonEncode({'email': email, 'password': pass}));
-      final res = await req.close();
-      final body = await res.transform(utf8.decoder).join();
-      client.close();
-      if (res.statusCode == 200 || res.statusCode == 201) {
-        setState(() { userEmail = email; totalMembers += 1; });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Xatolik: $body')));
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Xato: $e')));
-    }
-    setState(() => isLoading = false);
+    setState(() {
+      userEmail = email;
+      if (!members.contains(email)) members.add(email);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(isUzbek ? 'Tabriklaymiz! Azo boldingiz!' : 'Welcome! Registered!')),
+    );
+  }
+
+  void _addVideoDialog() {
+    _titleCtrl.clear();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isUzbek ? 'Yangi video qoshish' : 'Add new video'),
+        content: TextField(
+          controller: _titleCtrl,
+          decoration: InputDecoration(hintText: isUzbek ? 'Video sarlavhasini yozing...' : 'Video title...'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
+          ElevatedButton(
+            onPressed: () {
+              if (_titleCtrl.text.trim().isNotEmpty) {
+                setState(() {
+                  videos.insert(0, {
+                    'author': userEmail ?? '@mehmon_uz',
+                    'desc': _titleCtrl.text.trim(),
+                    'likes': '1',
+                  });
+                });
+                Navigator.pop(ctx);
+              }
+            },
+            child: Text(isUzbek ? 'Qoshish' : 'Post'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final items = feedItems;
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.black,
         title: const Text('VIDEOGRAMUZ', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
+          IconButton(icon: const Icon(Icons.add_box, color: Colors.redAccent), onPressed: _addVideoDialog),
           TextButton(
             onPressed: () => setState(() => isUzbek = !isUzbek),
             child: Text(isUzbek ? 'UZ' : 'EN', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -125,17 +151,15 @@ class _MainScreenState extends State<MainScreen> {
           : Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${isUzbek ? 'Jami azolar' : 'Total Members'}: $totalMembers', style: const TextStyle(fontSize: 20, color: Colors.greenAccent)),
+                  Text('${isUzbek ? 'Jami azolar' : 'Total Members'}: ${members.length}', style: const TextStyle(fontSize: 20, color: Colors.greenAccent)),
                   const SizedBox(height: 16),
                   if (userEmail == null) ...[
                     TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
                     TextField(controller: _passCtrl, decoration: const InputDecoration(labelText: 'Parol (6+ belgi)')),
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: isLoading ? null : _signUp,
-                      child: Text(isLoading ? '...' : (isUzbek ? 'Azo bolish' : 'Sign Up')),
-                    ),
+                    ElevatedButton(onPressed: _signUp, child: Text(isUzbek ? 'Azo bolish' : 'Sign Up')),
                   ] else
                     Text('Siz azo boldingiz: $userEmail', style: const TextStyle(color: Colors.greenAccent, fontSize: 16)),
                 ],
@@ -155,5 +179,6 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 /// END
+
 
 
